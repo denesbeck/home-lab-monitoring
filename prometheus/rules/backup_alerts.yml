@@ -138,6 +138,43 @@ groups:
           summary: "Off-site photo backup metric missing"
           description: "offsite_photos_backup_* is not being reported; off-site photo alerting is blind until it returns. The playbook seeds the .prom file, so this means node_exporter is down or the file was removed."
 
+      - alert: OffsitePhotosVerifyMismatch
+        expr: offsite_photos_verify_mismatched_files > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Off-site photo copies differ from the local files"
+          description: "{{ $value }} photos have an S3 ETag that does not match the file on the Seagate, so either the local file or the off-site copy is damaged\n  The MISMATCH lines in /var/log/backup-offsite-photos-verify.log name them; restore one from S3 to see which side is bad."
+
+      - alert: OffsitePhotosVerifyFailing
+        expr: offsite_photos_verify_success == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Off-site photo verification failed"
+          description: "The weekly ETag check of the S3 photo copy did not complete\n  Check /var/log/backup-offsite-photos-verify.log."
+
+      # Weekly run; 15 days tolerates one Sunday with the box off.
+      - alert: OffsitePhotosVerifyStale
+        expr: time() - offsite_photos_verify_last_success_timestamp_seconds > 1296000
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Off-site photo verification has not run"
+          description: "The S3 photo copy was last verified {{ $value | humanizeDuration }} ago\n  The check runs Sundays 12:20 UTC; it is skipped if the box is off or an upload holds the lock."
+
+      - alert: OffsitePhotosVerifyMetricMissing
+        expr: absent(offsite_photos_verify_last_success_timestamp_seconds)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Off-site photo verification metric missing"
+          description: "offsite_photos_verify_* is not being reported. The playbook seeds the .prom file, so this means node_exporter is down or the file was removed."
+
       - alert: OffsitePrivateBackupStale
         expr: time() - offsite_private_backup_last_success_timestamp_seconds > 259200 and offsite_private_backup_last_success_timestamp_seconds > 0
         for: 1h
