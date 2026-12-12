@@ -71,6 +71,16 @@ groups:
           summary: "/mnt/movies is not mounted"
           description: "The media library is unmounted; Jellyfin and qBittorrent have lost their content."
 
+      - alert: FilesystemMissing
+        expr: absent(node_filesystem_size_bytes{mountpoint="/mnt/immich"})
+        for: 10m
+        labels:
+          severity: warning
+          mountpoint: /mnt/immich
+        annotations:
+          summary: "/mnt/immich is not mounted"
+          description: "Immich's thumbnails volume is unmounted. Immich refuses to start without its .immich markers; mount-retry should remount it and restart immich-server. Check `mountpoint /mnt/immich` and `lvs media`."
+
       - alert: UnusualMemoryGrowth
         # deriv() is per-second, so this is -10 MB/s of sustained MemAvailable
         # decline. Leak-only by design: tighter thresholds fire on media playback.

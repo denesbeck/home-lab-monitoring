@@ -109,7 +109,7 @@ docker compose exec alertmanager \
 ### Container alerts (`prometheus/rules/container_alerts.yml`)
 - **ContainerRestarting** - Container restarted in the last 15m
 - **ContainerHighMemoryUsage** - Container memory > 80% of limit for 5m
-- **ContainerCPUThrottling** - Container CPU throttling > 25% for 5m
+- **ContainerCPUThrottling** - Container CPU throttling > 25% for 5m (not Immich server/ML, whose job queues run at their cap by design)
 
 ## Setup
 

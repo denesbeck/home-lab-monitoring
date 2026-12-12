@@ -36,8 +36,9 @@ groups:
           summary: "Container disappeared ({{ $labels.name }})"
           description: "Container {{ $labels.name }} was running an hour ago and is no longer reported by cadvisor. Check `docker ps -a`; if it was removed on purpose, clear its nginx vhost and Pi-hole DNS entry too."
 
+      # Immich's job queues run at their CPU cap by design during imports
       - alert: ContainerCPUThrottling
-        expr: rate(container_cpu_cfs_throttled_periods_total{name!=""}[5m]) / rate(container_cpu_cfs_periods_total{name!=""}[5m]) > 0.25
+        expr: rate(container_cpu_cfs_throttled_periods_total{name!="",name!~"immich-(server|ml)"}[5m]) / rate(container_cpu_cfs_periods_total{name!="",name!~"immich-(server|ml)"}[5m]) > 0.25
         for: 5m
         labels:
           severity: warning
