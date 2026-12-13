@@ -111,6 +111,10 @@ docker compose exec alertmanager \
 - **ContainerHighMemoryUsage** - Container memory > 80% of limit for 5m
 - **ContainerCPUThrottling** - Container CPU throttling > 25% for 5m (not Immich server/ML, whose job queues run at their cap by design)
 
+### Keycloak alerts (`prometheus/rules/keycloak_alerts.yml`)
+- **KeycloakNotReady** - `/health/ready` failing for 5m (probed every minute by a timer from home-lab-infra)
+- **KeycloakHealthProbeStale** / **KeycloakHealthMetricMissing** - the probe itself stopped
+
 ## Setup
 
 ### 1. Clone and start
@@ -182,6 +186,7 @@ Requires `curl` and `jq`.
 │   ├── prometheus.yml          # Scrape configs + alert rule loading
 │   └── rules/
 │       ├── container_alerts.yml
+│       ├── keycloak_alerts.yml
 │       ├── node_alerts.yml
 │       └── recording_rules.yml # Pre-computed metrics (CPU, memory)
 ├── promtail/

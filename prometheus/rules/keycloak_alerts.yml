@@ -1,0 +1,30 @@
+groups:
+  - name: keycloak_alerts
+    rules:
+      # keycloak-health.timer (home-lab-infra keycloak.yml) probes /health/ready every minute
+      - alert: KeycloakNotReady
+        expr: keycloak_ready == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Keycloak is not ready"
+          description: "Keycloak's /health/ready has failed for 5+ minutes, so logins through Keycloak fail; apps' local logins still work\n  Check `docker logs keycloak` and that keycloak-db is healthy."
+
+      - alert: KeycloakHealthProbeStale
+        expr: time() - keycloak_health_last_check_timestamp_seconds > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Keycloak health probe is not running"
+          description: "The last Keycloak probe ran {{ $value | humanizeDuration }} ago, so KeycloakNotReady is blind\n  Check `systemctl status keycloak-health.timer`."
+
+      - alert: KeycloakHealthMetricMissing
+        expr: absent(keycloak_ready)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Keycloak health metric missing"
+          description: "keycloak_ready is not being reported; Keycloak availability alerting is blind until it returns. Expected after the first run of keycloak.yml."

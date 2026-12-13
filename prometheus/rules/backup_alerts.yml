@@ -119,6 +119,34 @@ groups:
           summary: "Immich database backup metric missing"
           description: "immich_db_backup_* is not being reported; Immich backup alerting is blind until it returns. Expected after the first run of backup-immich-db.sh."
 
+      # Keycloak database dump (home-lab-infra keycloak.yml), every 6h at :40.
+      - alert: KeycloakDbBackupStale
+        expr: time() - keycloak_db_backup_last_success_timestamp_seconds > 64800
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Keycloak database backup is stale"
+          description: "No verified Keycloak database dump for {{ $value | humanizeDuration }}\n  Check /var/log/backup-keycloak-db.log and the 6-hourly cron at :40."
+
+      - alert: KeycloakDbBackupFailing
+        expr: keycloak_db_backup_success == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Keycloak database backup failed"
+          description: "The last Keycloak database dump failed or did not verify; older dumps are kept\n  Check /var/log/backup-keycloak-db.log."
+
+      - alert: KeycloakDbBackupMetricMissing
+        expr: absent(keycloak_db_backup_last_success_timestamp_seconds)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Keycloak database backup metric missing"
+          description: "keycloak_db_backup_* is not being reported; Keycloak backup alerting is blind until it returns. Expected after the first run of backup-keycloak-db.sh."
+
       # Off-site S3 copies (home-lab-infra backup-offsite.yml). 3 days rides out
       # days the box is off. last_success == 0 is handled by NeverCompleted.
       - alert: OffsitePhotosBackupStale
@@ -266,6 +294,42 @@ groups:
         annotations:
           summary: "Off-site Immich database backup metric missing"
           description: "offsite_immich_db_backup_* is not being reported; off-site Immich alerting is blind until it returns. The playbook seeds the .prom file, so this means node_exporter is down or the file was removed."
+
+      - alert: OffsiteKeycloakDbBackupStale
+        expr: time() - offsite_keycloak_db_backup_last_success_timestamp_seconds > 259200 and offsite_keycloak_db_backup_last_success_timestamp_seconds > 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Off-site Keycloak database backup is stale"
+          description: "The newest Keycloak dump was last verified in S3 {{ $value | humanizeDuration }} ago\n  Check /var/log/backup-offsite-keycloak-db.log and the daily cron at 13:55 UTC."
+
+      - alert: OffsiteKeycloakDbBackupFailing
+        expr: offsite_keycloak_db_backup_success == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Off-site Keycloak database backup failed"
+          description: "The last off-site Keycloak dump upload failed or did not verify\n  Check /var/log/backup-offsite-keycloak-db.log."
+
+      - alert: OffsiteKeycloakDbBackupNeverCompleted
+        expr: offsite_keycloak_db_backup_last_success_timestamp_seconds == 0 and (time() - offsite_keycloak_db_backup_first_attempt_timestamp_seconds > 259200)
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "First off-site Keycloak database upload has not finished"
+          description: "No Keycloak dump in S3 3+ days after the first attempt\n  Check /var/log/backup-offsite-keycloak-db.log."
+
+      - alert: OffsiteKeycloakDbBackupMetricMissing
+        expr: absent(offsite_keycloak_db_backup_last_run_timestamp_seconds)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Off-site Keycloak database backup metric missing"
+          description: "offsite_keycloak_db_backup_* is not being reported; off-site Keycloak alerting is blind until it returns. The playbook seeds the .prom file, so this means node_exporter is down or the file was removed."
 
       - alert: OffsitePrivateBackupMetricMissing
         expr: absent(offsite_private_backup_last_run_timestamp_seconds)
